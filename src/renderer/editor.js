@@ -4,6 +4,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { bevelEdges, bevelTo, planBevel } from './bevel.js';
+import { addBlockyDummy } from './blocky-dummy.js';
 import { EditableMesh, MeshView, edgeKey, cloneFace, ATLAS } from './mesh.js';
 import { SnapGrid, ROTATION_STEP } from './snap-grid.js';
 import { History } from './history.js';
@@ -6519,6 +6520,21 @@ export class Editor extends EventTarget {
     const box = new THREE.Box3().setFromPoints(vertices.map((i) => mesh.vertices[i]));
     const offset = point.clone().sub(box.getCenter(new THREE.Vector3()));
     for (const i of vertices) mesh.vertices[i].add(offset);
+  }
+
+  addDummy(into = null, floor = true) {
+    if (this.busy()) return;
+    this.previewPrimitive(null);
+    const before = this.snapshot();
+    const index = this.nodeIndex(into);
+    const parent = index === null ? null : this.mesh.objects[index];
+    const origin = parent ? this.pivotPoint(index) : new THREE.Vector3();
+    const { main, vertices } = addBlockyDummy(this.mesh, parent, origin, floor);
+    this.selection = new Set(vertices);
+    this.commit(before);
+    this.rebuildView();
+    this.setTool('move');
+    this.selectObject(this.mesh.objects.indexOf(main), false);
   }
 
   // Adds an empty node to the scene tree; `into`: a node's id it goes in.

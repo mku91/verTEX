@@ -673,8 +673,8 @@ export class EditableMesh {
   }
 
   // Unit cube standing on the grid, as a new object. Returns indices of the new vertices.
-  addCube(size = 1) {
-    const object = this.addObject('Cube');
+  addCube(size = 1, name = 'Cube') {
+    const object = this.addObject(name);
     const h = size / 2;
     const base = this.vertices.length;
     const corners = [

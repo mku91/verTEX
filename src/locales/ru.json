@@ -1301,6 +1301,7 @@
  "guide.more.p0": "Файл → Импорт открывает GLB с анимациями или OBJ. В меню Файл → Экспорт доступны GLB, glTF и OBJ. Анимации и коллизии поддерживает glTF.",
  "project.failed": "Не удалось выполнить действие.",
  "html.uv-editor.uv-bar.uv-map-turn.title": "Поворот развёртки: тяни по лоскуту, чтобы повернуть выбранные лоскуты вокруг их центра, Shift — шагами по 15°. Картинка на атласе остаётся на месте, грань показывает её повёрнутой",
+ "add-menu.blocky-dummy": "Blocky Dummy",
  "add-menu.torus": "Торус…",
  "outliner.primitive.torus": "Торус",
  "outliner.field.thickness": "Толщина",

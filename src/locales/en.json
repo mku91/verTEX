@@ -1253,6 +1253,7 @@
  "guide.more.p0": "File → Import reads animated GLB and OBJ models. File → Export offers GLB, glTF and OBJ. Use glTF for animations and collisions.",
  "project.failed": "That did not work.",
  "html.uv-editor.uv-bar.uv-map-turn.title": "Turn the unwrap: drag on a chart to turn the picked charts about their middle, Shift — by 15°. The picture on the atlas stays where it is; the face shows it turned",
+ "add-menu.blocky-dummy": "Blocky Dummy",
  "add-menu.torus": "Torus…",
  "outliner.primitive.torus": "Torus",
  "outliner.field.thickness": "Thickness",

@@ -772,6 +772,10 @@ export class Outliner {
         else this.editor.addPrimitive(kind, {}, null, this.into, this.floor);
       });
     }
+    menu.querySelector('[data-blocky-dummy]').addEventListener('click', () => {
+      closeMenu();
+      this.editor.addDummy(this.into, this.floor);
+    });
     menu.querySelector('[data-node]').addEventListener('click', () => {
       closeMenu();
       this.editor.addNode(this.into);

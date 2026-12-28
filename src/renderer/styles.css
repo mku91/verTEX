@@ -3593,7 +3593,50 @@ input.refused {
   line-height: 16px;
 }
 
-/* Drops down from its button: a slider and the value it sets. */
+#grid-button .fa-angle-down {
+  width: auto;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+#grid-popup {
+  width: min(292px, calc(100vw - 48px));
+  padding: 14px;
+  gap: 9px;
+  box-shadow: 0 6px 20px #0004;
+}
+
+#grid-popup label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#grid-popup output {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.grid-preview {
+  width: 100%;
+  display: block;
+  background: var(--bg);
+  border-radius: 4px;
+  fill: none;
+  shape-rendering: crispEdges;
+}
+
+#grid-fine-lines {
+  stroke: var(--text-dim);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+}
+
+#grid-coarse-lines {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
 .grid-popup {
   position: absolute;
   top: 30px;

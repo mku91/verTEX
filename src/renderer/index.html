@@ -142,26 +142,22 @@
         <button id="snap-toggle" class="grid-toggle" data-action="toggle-snapping">
           <i class="fa-solid fa-magnet"></i>
         </button>
-        <div class="grid-control" data-grid="coarse">
-          <button data-i18n-title="html.grid-controls.grid-coarse.button.title">
-            <i class="fa-solid fa-table-cells-large"></i>
-            <span class="grid-value"></span>
-          </button>
-          <div class="grid-popup" hidden>
-            <div class="grid-popup-title" data-i18n="html.grid-controls.grid-coarse.grid-popup.grid-popup-title.text"></div>
-            <input type="range" min="0" max="4" step="1">
-            <output></output>
-          </div>
-        </div>
-        <div class="grid-control" data-grid="fine">
-          <button data-i18n-title="html.grid-controls.grid-fine.button.title">
+        <div class="grid-control">
+          <button id="grid-button" aria-expanded="false" aria-controls="grid-popup" data-i18n-title="grid.settings" data-i18n-aria-label="grid.settings">
             <i class="fa-solid fa-table-cells"></i>
-            <span class="grid-value"></span>
+            <span id="grid-value"></span>
+            <i class="fa-solid fa-angle-down" aria-hidden="true"></i>
           </button>
-          <div class="grid-popup" hidden>
-            <div class="grid-popup-title" data-i18n="html.grid-controls.grid-fine.grid-popup.grid-popup-title.text"></div>
-            <input type="range" min="2" max="10" step="1">
-            <output></output>
+          <div id="grid-popup" class="grid-popup" role="group" aria-labelledby="grid-heading" hidden>
+            <div class="grid-popup-title" id="grid-heading" data-i18n="grid.settings"></div>
+            <svg viewBox="0 0 292 160" aria-hidden="true" class="grid-preview">
+              <path id="grid-fine-lines" />
+              <path id="grid-coarse-lines" />
+            </svg>
+            <label for="grid-coarse"><span data-i18n="grid.coarse"></span><output id="grid-step" for="grid-coarse"></output></label>
+            <input id="grid-coarse" type="range" min="0" max="4" step="1">
+            <label for="grid-fine"><span data-i18n="grid.fine"></span><output id="grid-division" for="grid-fine"></output></label>
+            <input id="grid-fine" type="range" min="2" max="10" step="1">
           </div>
         </div>
       </div>

@@ -591,63 +591,78 @@ $('language').addEventListener('change', (event) => {
 const COARSE_STEPS = [1, 0.5, 0.25, 0.125, 0.0625];
 const COARSE_LABELS = ['1', '1/2', '1/4', '1/8', '1/16'];
 const GRID_KEYS = { coarse: 'vertex.gridStep', fine: 'vertex.gridFineDivisor' };
-const gridControls = [...document.querySelectorAll('.grid-control')].map((element) => ({
-  kind: element.dataset.grid,
-  button: element.querySelector('button'),
-  value: element.querySelector('.grid-value'),
-  popup: element.querySelector('.grid-popup'),
-  slider: element.querySelector('input'),
-  output: element.querySelector('output'),
-}));
+const gridButton = $('grid-button');
+const gridPopup = $('grid-popup');
+const coarseSlider = $('grid-coarse');
+const fineSlider = $('grid-fine');
 
-// Shows the grid settings on the buttons and in the popups.
+// Both levels share an origin and a fixed scale of 256 pixels per unit.
+// Draw each line just once, including at the finest setting (1/160).
+function drawGridPreview(step, divisor) {
+  const spacing = 256 * step / divisor;
+  const coarse = [];
+  const fine = [];
+  for (let i = 0; i * spacing < 146; i++) {
+    const lines = i % divisor === 0 ? coarse : fine;
+    const offset = Math.round(i * spacing);
+    lines.push(`M${146 + offset} 0v160`);
+    if (i) lines.push(`M${146 - offset} 0v160`);
+    if (offset >= 80) continue;
+    lines.push(`M0 ${80 + offset}h292`);
+    if (i) lines.push(`M0 ${80 - offset}h292`);
+  }
+  $('grid-coarse-lines').setAttribute('d', coarse.join(' '));
+  $('grid-fine-lines').setAttribute('d', fine.join(' '));
+}
+
 function showGrid() {
   const { step, fineDivisor } = editor.snapGrid;
-  for (const control of gridControls) {
-    if (control.kind === 'coarse') {
-      const index = COARSE_STEPS.indexOf(step);
-      control.slider.value = index;
-      control.value.textContent = COARSE_LABELS[index];
-      control.output.textContent = t('app.grid.step', { step: COARSE_LABELS[index] });
-    } else {
-      control.slider.value = fineDivisor;
-      control.value.textContent = `÷${fineDivisor}`;
-      control.output.textContent = t('app.grid.fine', { divisor: fineDivisor, step: +(step / fineDivisor).toFixed(5) });
-    }
-  }
+  const index = COARSE_STEPS.indexOf(step);
+  const label = COARSE_LABELS[index];
+  const fine = `1/${fineDivisor / step}`;
+  $('grid-value').textContent = `${label} ÷${fineDivisor}`;
+  coarseSlider.value = index;
+  fineSlider.value = fineDivisor;
+  coarseSlider.setAttribute('aria-valuetext', label);
+  fineSlider.setAttribute('aria-valuetext', '÷' + fineDivisor + ' · ' + fine);
+  $('grid-step').textContent = label;
+  $('grid-division').textContent = `÷${fineDivisor} · ${fine}`;
+  drawGridPreview(step, fineDivisor);
 }
-function closeGridPopups(except = null) {
-  let closed = false;
-  for (const control of gridControls) {
-    if (control === except) continue;
-    closed ||= !control.popup.hidden;
-    control.popup.hidden = true;
-    control.button.classList.remove('active');
-  }
-  return closed;
+
+function closeGridPopup() {
+  if (gridPopup.hidden) return false;
+  gridPopup.hidden = true;
+  gridButton.classList.remove('active');
+  gridButton.setAttribute('aria-expanded', 'false');
+  if (gridPopup.contains(document.activeElement)) document.activeElement.blur();
+  return true;
 }
-for (const control of gridControls) {
-  control.button.addEventListener('click', () => {
-    closeGridPopups(control);
-    control.popup.hidden = !control.popup.hidden;
-    control.button.classList.toggle('active', !control.popup.hidden);
-  });
-  control.slider.addEventListener('input', () => {
-    const value = Number(control.slider.value);
-    if (control.kind === 'coarse') {
-      editor.snapGrid.step = COARSE_STEPS[value];
-      viewport.setGridStep(editor.snapGrid.step); // the floor shows the same grid
-    }
-    else editor.snapGrid.fineDivisor = value;
-    localStorage.setItem(GRID_KEYS[control.kind], control.kind === 'coarse' ? COARSE_STEPS[value] : value);
-    showGrid();
-  });
-  // Released: give the keyboard back to the editor shortcuts.
-  control.slider.addEventListener('change', () => control.slider.blur());
+
+gridButton.addEventListener('mousedown', (event) => event.preventDefault());
+gridButton.addEventListener('click', () => {
+  if (closeGridPopup()) return;
+  gridPopup.hidden = false;
+  gridButton.classList.add('active');
+  gridButton.setAttribute('aria-expanded', 'true');
+  showGrid();
+});
+coarseSlider.addEventListener('input', () => {
+  editor.snapGrid.step = COARSE_STEPS[+coarseSlider.value];
+  viewport.setGridStep(editor.snapGrid.step);
+  localStorage.setItem(GRID_KEYS.coarse, editor.snapGrid.step);
+  showGrid();
+});
+fineSlider.addEventListener('input', () => {
+  editor.snapGrid.fineDivisor = +fineSlider.value;
+  localStorage.setItem(GRID_KEYS.fine, editor.snapGrid.fineDivisor);
+  showGrid();
+});
+for (const slider of [coarseSlider, fineSlider]) {
+  slider.addEventListener('pointerup', () => slider.blur());
 }
-// A press anywhere else closes the popups.
 window.addEventListener('pointerdown', (event) => {
-  if (!event.target.closest?.('.grid-control')) closeGridPopups();
+  if (!event.target.closest?.('.grid-control')) closeGridPopup();
 }, true);
 {
   const step = parseFloat(localStorage.getItem(GRID_KEYS.coarse));
@@ -914,7 +929,7 @@ function closeMirrorPopup() {
   return open;
 }
 $('mirror-toggle').addEventListener('click', () => {
-  closeGridPopups();
+  closeGridPopup();
   $('mirror-popup').hidden = !$('mirror-popup').hidden;
   showMirror();
 });
@@ -1074,7 +1089,7 @@ window.addEventListener('keydown', (event) => {
     closeShadingMenu();
     return;
   }
-  if (event.code === 'Escape' && (closeGridPopups() || closeMirrorPopup())) return;
+  if (event.code === 'Escape' && (closeGridPopup() || closeMirrorPopup())) return;
   if (event.target instanceof HTMLSelectElement) return;
   if (event.target instanceof HTMLInputElement) {
     if (event.code === 'Enter' || event.code === 'Escape') event.target.blur();
@@ -1150,9 +1165,6 @@ for (const type of ['keydown', 'keyup']) {
 // Buttons must not take focus, or Space would press the last clicked one.
 for (const id of ['toolbar', 'modes', 'history-actions', 'top-actions', 'shading', 'focus-button', 'preview-button']) {
   $(id).addEventListener('mousedown', (event) => event.preventDefault());
-}
-for (const control of gridControls) {
-  control.button.addEventListener('mousedown', (event) => event.preventDefault());
 }
 
 window.vertex?.onMenu((action) => {

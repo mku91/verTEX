@@ -14,9 +14,9 @@ import { spriteFrames, playOrder, PINGPONG } from './animation.js';
 //   - The directions are `directions` equal turns about the vertical, the
 //     first at `start` degrees. Frame k shows the model turned by
 //     start + k * 360 / directions, counter-clockwise seen from above.
-//   - The scale is `scale` pixels of the sprite to a pixel of the atlas: at 1
-//     the model's pixels come out the sprite's own, as far as the view lets
-//     them. Every frame is `width` x `height`; the middle of the model's
+//   - Camera distance multiplies the orthographic view span. At 1 an atlas
+//     pixel maps to one sprite pixel on a face parallel to the camera.
+//     Every frame is `width` x `height`; the middle of the model's
 //     bounds is the middle of every frame, so that it does not shift from
 //     one direction to the next.
 //   - Nothing is smoothed: no multisampling, and a pixel either is or is not
@@ -70,7 +70,7 @@ export const SPRITE_DEFAULTS = {
   directions: 8,
   start: 0,
   elevation: 30,
-  scale: 1,
+  cameraDist: 1,
   width: 64,
   height: 64,
   layout: 'row', // 'row' | 'columns' | 'rows'
@@ -162,7 +162,7 @@ export class SpriteRenderer {
 
   // The pixels of the sprite to a unit of length.
   pixelsPerUnit(settings) {
-    return (this.editor.atlases[0]?.ppu ?? 16) * settings.scale; // (the first atlas': the others' pixels are as big as theirs come out)
+    return (this.editor.atlases[0]?.ppu ?? 16) / settings.cameraDist;
   }
 
   // Points the camera at the model for direction k (see the top), a frame

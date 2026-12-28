@@ -42,7 +42,7 @@ const FIELDS = {
   directions: { min: 1, max: 64, whole: true },
   start: { min: -360, max: 360, whole: true },
   elevation: { min: 0, max: 90, whole: false },
-  scale: { min: 1, max: 16, whole: true },
+  cameraDist: { min: 0.01, max: 10000, whole: false, step: 0.1, precision: 4 },
   width: { min: 1, max: 2048, whole: true },
   height: { min: 1, max: 2048, whole: true },
   count: { min: 1, max: 64, whole: true },
@@ -98,6 +98,11 @@ export class RenderMode {
       if (kept.layout === undefined && kept.columns > 0) Object.assign(kept, { layout: 'columns', count: kept.columns });
       delete kept.columns;
       if (kept.light === 'sun') kept.light = 'custom'; // the sun was a custom light from its one direction
+      // Legacy scale was the inverse of the orthographic distance factor.
+      const { min, max } = FIELDS.cameraDist;
+      const distance = kept.cameraDist ?? (kept.scale > 0 ? 1 / kept.scale : SPRITE_DEFAULTS.cameraDist);
+      kept.cameraDist = Number.isFinite(distance) ? Math.min(max, Math.max(min, distance)) : SPRITE_DEFAULTS.cameraDist;
+      delete kept.scale;
       Object.assign(this.settings, kept);
     } catch {
       // Not settings: the defaults.
@@ -107,7 +112,7 @@ export class RenderMode {
       const input = this.form.elements[name];
       input.spellcheck = false;
       input.addEventListener('change', () => this.take(name, input.value));
-      scrubbable(input, { read: () => this.settings[name], write: (value) => this.take(name, value), whole: field.whole, min: field.min, max: field.max });
+      scrubbable(input, { read: () => this.settings[name], write: (value) => this.take(name, value), whole: field.whole, min: field.min, max: field.max, step: field.step });
     }
     this.form.elements.json.addEventListener('change', (event) => {
       this.settings.json = event.target.checked;
@@ -298,7 +303,7 @@ export class RenderMode {
     const field = FIELDS[name];
     let value = parseFloat(String(text).replace(',', '.'));
     if (Number.isFinite(value)) {
-      value = Math.min(field.max, Math.max(field.min, field.whole ? Math.round(value) : +value.toFixed(2)));
+      value = Math.min(field.max, Math.max(field.min, field.whole ? Math.round(value) : +value.toFixed(field.precision ?? 2)));
       this.settings[name] = value;
     }
     this.changed();
@@ -313,7 +318,7 @@ export class RenderMode {
     this.keep();
     for (const name of Object.keys(FIELDS)) {
       const input = this.form.elements[name];
-      if (document.activeElement !== input) input.value = this.settings[name];
+      if (document.activeElement !== input) input.value = FIELDS[name].precision ? +this.settings[name].toFixed(FIELDS[name].precision) : this.settings[name];
     }
     this.form.elements.json.checked = this.settings.json;
     this.form.elements.pot.checked = this.settings.pot;

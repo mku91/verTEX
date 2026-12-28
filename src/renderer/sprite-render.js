@@ -199,16 +199,21 @@ export class SpriteRenderer {
     return { center: box.getCenter(new THREE.Vector3()), radius: Math.max(box.getSize(new THREE.Vector3()).length() / 2, 1e-3) };
   }
 
-  // The smallest frame size the model fits in, in every direction of the
-  // settings, with a pixel to spare all round: { width, height }; null with
-  // nothing to draw.
+  // x and y are projected half-extents in world units. Leave a pixel on
+  // each side where possible, even when the frame is only a few pixels wide.
+  fitDistance({ width, height }, x, y) {
+    const unit = this.pixelsPerUnit({ cameraDist: 1 });
+    const usable = (size) => size > 2 ? size - 2 : size;
+    return 2 * unit * Math.max(x / usable(width), y / usable(height));
+  }
+
+  // Closest distance that fits every direction, or null for an empty model.
   fit(settings) {
     return this.withBareSurface((geometry) => {
       const reach = this.bounds(geometry);
       if (!reach) return null;
       const positions = geometry.getAttribute('position');
       const point = new THREE.Vector3();
-      const unit = this.pixelsPerUnit(settings);
       let x = 0;
       let y = 0;
       for (let k = 0; k < settings.directions; k++) {
@@ -220,7 +225,7 @@ export class SpriteRenderer {
           y = Math.max(y, Math.abs(point.y));
         }
       }
-      return { width: 2 * Math.ceil(x * unit) + 2, height: 2 * Math.ceil(y * unit) + 2 };
+      return this.fitDistance(settings, x, y);
     });
   }
 
@@ -423,15 +428,12 @@ export class SpriteRenderer {
     return { center: box.getCenter(new THREE.Vector3()), radius: Math.max(box.getSize(new THREE.Vector3()).length() / 2, 1e-3) };
   }
 
-  // The smallest frame size every pose of the clips fits in, from every
-  // direction of the settings, a pixel to spare all round; null with nothing
-  // to draw. (fit(), for the clips.)
+  // Fit every sampled pose of every clip at the same distance.
   async fitClips(settings, clips) {
     const points = this.restPoints(this.shownVertices());
     const poses = this.clipPoses(clips, settings.spriteFps);
     const reach = await this.reachOf(points, poses);
     if (!reach) return null;
-    const unit = this.pixelsPerUnit(settings);
     let x = 0;
     let y = 0;
     for (let k = 0; k < settings.directions; k++) {
@@ -446,7 +448,7 @@ export class SpriteRenderer {
         }
       }
     }
-    return { width: 2 * Math.ceil(x * unit) + 2, height: 2 * Math.ceil(y * unit) + 2 };
+    return this.fitDistance(settings, x, y);
   }
 
   // The sheets, bit by bit (see above): the model as it is shown - one sheet,

@@ -415,7 +415,7 @@
  "html.render-mode.render-body.render-settings.label.span.text4": "Дистанция камеры",
  "html.render-mode.render-body.render-settings.label.span.text5": "Ширина, px",
  "html.render-mode.render-body.render-settings.label.span.text6": "Высота, px",
- "html.render-mode.render-body.render-settings.type-button.title": "Наименьший размер кадра, в который модель помещается со всех сторон",
+ "html.render-mode.render-body.render-settings.type-button.title": "Подобрать дистанцию камеры для всех ракурсов и поз, сохранив размер кадра",
  "html.render-mode.render-body.render-settings.type-button.text": "Подобрать по модели",
  "html.render-mode.render-body.render-settings.h3.text3": "Лист",
  "html.render-mode.render-body.render-settings.render-layout.title": "Как кадры лягут на лист: в одну строку, не больше N столбцов (строк сколько понадобится) или не больше N строк (столбцов сколько понадобится)",

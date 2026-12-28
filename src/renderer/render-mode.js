@@ -696,22 +696,21 @@ export class RenderMode {
     context.fillRect(left, top, right - left, bottom - top);
   }
 
-  // The frame made to fit the model, in every direction.
+  // Fit the model in the current frame, in every direction.
   // (With the clips: in every pose of all of them.)
   async fit() {
     const button = this.element.querySelector('[data-render="fit"]');
     button.disabled = true;
-    let size;
+    let distance;
     try {
-      size = this.clipsOn ? await this.renderer.fitClips(this.settings, this.editor.animations) : this.renderer.fit(this.settings);
+      distance = this.clipsOn ? await this.renderer.fitClips(this.settings, this.editor.animations) : this.renderer.fit(this.settings);
     } finally {
       button.disabled = false;
     }
-    if (!size) return;
-    this.settings.width = Math.min(FIELDS.width.max, size.width);
-    this.settings.height = Math.min(FIELDS.height.max, size.height);
-    this.zoom = 0;
-    this.changed();
+    if (distance == null) return;
+    // Round outwards so the model stays inside the frame.
+    const factor = 10 ** FIELDS.cameraDist.precision;
+    this.take('cameraDist', Math.ceil(distance * factor) / factor);
   }
 
   // Draws the sheet on the preview, pixel for pixel at the zoom, over

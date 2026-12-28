@@ -415,7 +415,7 @@
  "html.render-mode.render-body.render-settings.label.span.text4": "Camera dist",
  "html.render-mode.render-body.render-settings.label.span.text5": "Width, px",
  "html.render-mode.render-body.render-settings.label.span.text6": "Height, px",
- "html.render-mode.render-body.render-settings.type-button.title": "The smallest frame size the model fits in from every side",
+ "html.render-mode.render-body.render-settings.type-button.title": "Adjust camera distance to fit all views and poses without resizing the frame",
  "html.render-mode.render-body.render-settings.type-button.text": "Fit to the model",
  "html.render-mode.render-body.render-settings.h3.text3": "Sheet",
  "html.render-mode.render-body.render-settings.render-layout.title": "How the frames lie on the sheet: in one row, no more than N columns (as many rows as needed) or no more than N rows (as many columns as needed)",

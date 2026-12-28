@@ -42,10 +42,13 @@
 //     are where its joints' bind matrices put them (as glTF has it: the mesh's
 //     own node does not move them), and each keeps its weights (JOINTS_0 /
 //     WEIGHTS_0, up to four) to the nodes of those joints.
-//   - Normals, vertex colours and animations are left out (verTEX works out
+//   - Normals and vertex colours are left out (verTEX works out
 //     its normals itself); what was is told in `skipped`.
 
 import * as THREE from 'three';
+import { ImportError } from './import-error.js';
+export { ImportError } from './import-error.js';
+import { clipsOf } from './gltf-animation-import.js';
 
 // What a file needs and this does not read: it is not imported (rather than
 // imported wrong). Those named here are read, or harmless to leave unread.
@@ -77,15 +80,6 @@ const TRIANGLE_FAN = 6;
 const WELD = 1e5; // corners nearer than 1 / WELD of a unit are one vertex
 const PLANAR = 1e-4; // two triangles' normals' cosine from 1 below which they are in one plane
 const CONVEX = 1e-9;
-
-// A file that can't be imported; `code` says why (see app.import.error.* in the locales).
-export class ImportError extends Error {
-  constructor(code, detail = '') {
-    super(detail ? `${code}: ${detail}` : code);
-    this.code = code;
-    this.detail = detail;
-  }
-}
 
 // The JSON and the buffers of a .glb file's bytes.
 function readGlb(bytes) {
@@ -262,6 +256,7 @@ export function quadsOf(triangles, points) {
 //             - parents before children
 //   images    [{ bytes, mimeType, name }] - the pictures the faces' `image`
 //             counts in
+//   animations   clips with editable tracks targeting entry indices
 //   skipped   names of what was in the file and is left out
 export function sceneOfGlb(bytes) {
   const { gltf, buffers } = readGlb(bytes);
@@ -269,7 +264,9 @@ export function sceneOfGlb(bytes) {
   if (unread.length) throw new ImportError('extensions', unread.join(', '));
   const nodes = gltf.nodes ?? [];
   const skipped = new Set();
-  if (gltf.animations?.length) skipped.add('animations');
+  const animated = new Set((gltf.animations ?? []).flatMap((clip) =>
+    clip.channels.filter((channel) => ['translation', 'rotation', 'scale'].includes(channel.target?.path)).map((channel) => channel.target.node)));
+  const nodeEntries = new Map();
 
   // The roots: the scene's, or every node that is in none.
   const scene = gltf.scenes?.[gltf.scene ?? 0];
@@ -418,10 +415,15 @@ export function sceneOfGlb(bytes) {
     const geometry = node.mesh !== undefined ? meshGeometry(node.mesh, matrix, node.skin ?? null) : null;
     const hasMesh = geometry && geometry.faces.length > 0;
     const joint = kept.has(index); // (a skin's joint, or above one: kept, holding nothing or not)
-    if (!hasMesh && children.length === 0 && !joint) return false;
+    const keep = joint || animated.has(index);
+    if (!hasMesh && children.length === 0 && !keep) return false;
     const at = entries.length;
-    entries.push({ name, kind: hasMesh && children.length === 0 ? 'mesh' : 'node', parent, matrix, points: [], faces: [], ...(joint ? { joint: index } : {}) });
-    if (joint && !hasMesh && children.length === 0) return true;
+    nodeEntries.set(index, at);
+    const restScale = new THREE.Vector3().setFromMatrixScale(matrix).toArray();
+    // Matrix4.decompose puts a reflection on X in the editor's rest frame.
+    if (matrix.determinant() < 0) restScale[0] *= -1;
+    entries.push({ sourceNode: index, worldScale: restScale, name, kind: hasMesh && children.length === 0 ? 'mesh' : 'node', parent, matrix, points: [], faces: [], ...(joint ? { joint: index } : {}) });
+    if (keep && !hasMesh && children.length === 0) return true;
     let holds = false;
     if (hasMesh && children.length) {
       // A mesh's node that holds more: a node, its mesh an object in it.
@@ -432,7 +434,7 @@ export function sceneOfGlb(bytes) {
       return true;
     }
     for (const child of children) if (walk(child, matrix, at, seen)) holds = true;
-    if (!holds && !joint) {
+    if (!holds && !keep) {
       // Nothing came of it: it goes, and whatever was added under it went with nothing.
       entries.length = at;
       return false;
@@ -454,5 +456,6 @@ export function sceneOfGlb(bytes) {
     }
     return { bytes: bytesOf, mimeType: image.mimeType ?? 'image/png', name: image.name || `picture_${i}` };
   });
-  return { entries, images, skipped: [...skipped] };
+  const animations = clipsOf(gltf, entries, nodeEntries, (index) => readAccessor(gltf, buffers, index), skipped);
+  return { entries, images, animations, skipped: [...skipped] };
 }

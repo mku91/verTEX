@@ -7018,6 +7018,18 @@ export class Editor extends EventTarget {
         mesh.addFace(loop);
       }
     }
+    // Remap file nodes after every entry has an id, within the same undo step.
+    const names = new Set(this.animations.map((clip) => clip.name));
+    for (const clip of scene.animations ?? []) {
+      const name = freeName(clip.name, names);
+      names.add(name);
+      const tracks = clip.tracks.map(({ entry, property, keys }) => {
+        const object = made[entry];
+        if (property === 'rotation') object.rotationMode = 'quaternion';
+        return { object: object.id, property, keys };
+      });
+      this.animations.push({ ...clip, name, tracks });
+    }
     // A skin's weights: to the nodes its joints became (see skin.js).
     for (const [first, weights] of skinned) {
       weights.forEach((weight, k) => {

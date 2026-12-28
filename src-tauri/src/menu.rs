@@ -18,6 +18,17 @@ pub fn build(app: &AppHandle, language: &Language) -> tauri::Result<Menu<Wry>> {
         };
         MenuItemBuilder::with_id(id, label).build(app)
     };
+    let import = SubmenuBuilder::new(app, language.t("menu.file.import"))
+        .item(&item("import-glb", "menu.file.import-glb", None)?)
+        .item(&item("import-obj", "menu.file.import-obj", None)?)
+        .build()?;
+    let export = SubmenuBuilder::new(app, language.t("menu.file.export"))
+        .item(&item("export-glb", "menu.file.export-glb", None)?)
+        .item(&item("export-gltf", "menu.file.export-gltf", None)?)
+        .item(&item("export-obj", "menu.file.export-obj", None)?)
+        .separator()
+        .item(&item("render-sprites", "menu.file.render-sprites", None)?)
+        .build()?;
     let file = SubmenuBuilder::new(app, language.t("menu.file"))
         .item(&item("project-new", "menu.file.new", Some("Ctrl+N"))?)
         .item(&item("project-open", "menu.file.open", Some("Ctrl+O"))?)
@@ -26,9 +37,8 @@ pub fn build(app: &AppHandle, language: &Language) -> tauri::Result<Menu<Wry>> {
         .item(&item("project-save-as", "menu.file.save-as", Some("Ctrl+Shift+S"))?)
         .item(&item("project-close-file", "menu.file.close", Some("Ctrl+Shift+Q"))?)
         .separator()
-        .item(&item("import-glb", "menu.file.import-glb", None)?)
-        .item(&item("export-gltf", "menu.file.export-gltf", None)?)
-        .item(&item("render-sprites", "menu.file.render-sprites", None)?)
+        .item(&import)
+        .item(&export)
         .separator()
         .item(&item("settings", "menu.file.settings", Some("Ctrl+,"))?)
         .separator()

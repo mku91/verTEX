@@ -192,7 +192,21 @@ if (tauri) {
       modified: (path) => invoke('file_modified', { path }),
     },
     export: { pick: pickExport, write: writeExport },
-    import: { pick: pickImport },
+    import: {
+      pick: pickImport,
+      // Only local model assets inside the selected OBJ's directory.
+      async beside(path, relative) {
+        const parts = relative.split(/[\\/]/).filter((part) => part !== '.');
+        if (parts.some((part) => !part || /[:\x00-\x1f]|[. ]$/.test(part))) return null;
+        const name = parts.join('/');
+        if (!/^[^:\x00-\x1f]+\.(mtl|png|jpe?g|webp)$/i.test(name)) return null;
+        try {
+          return await read(folderOf(path) + name);
+        } catch {
+          return null;
+        }
+      },
+    },
     // A switch of the window's menu ticked or not (see src-tauri/src/menu.rs).
     menu: { check: (id, on) => invoke('menu_check', { id, on }).catch(() => {}) },
     recent: {

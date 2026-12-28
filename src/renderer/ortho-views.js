@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NODE_MARK, nodePlaces } from './node-marks.js';
 import { bones, kite } from './node-bones.js';
 import { theme, axisColor, onThemeChange } from './theme.js';
-import { edgeKey } from './mesh.js';
+import { edgeKey, keepToFaces } from './mesh.js';
 import { t } from './i18n.js';
 import { ViewGizmo } from './view-gizmo.js';
 
@@ -12,20 +12,26 @@ import { ViewGizmo } from './view-gizmo.js';
 // materials (`source`), made again only when those or the atlases' pictures
 // change (`cache`: what this gave the last time).
 export function paintedMaterials(editor, source, cache = null) {
-  const textures = editor.atlases.map((atlas) => atlas.texture);
+  // Resizing an atlas keeps its CanvasTexture but changes its pixel size.
+  const textures = editor.atlases.flatMap((atlas) => [atlas.texture, atlas.width, atlas.height]);
   if (cache && cache.key[0] === source && cache.key[1].length === textures.length && cache.key[1].every((texture, i) => texture === textures[i])) return cache;
   for (const material of cache?.all ?? []) material.dispose();
   const made = (material) => {
     // (an atlas' material says which, see MeshView.syncParts())
-    const texture = editor.atlasById(material.userData.atlas)?.texture ?? null;
+    const atlas = editor.atlasById(material.userData.atlas);
+    const texture = atlas?.texture ?? null;
     const painted = Boolean(texture);
-    return new THREE.MeshLambertMaterial({
+    const surface = new THREE.MeshLambertMaterial({
       map: texture,
       vertexColors: !painted, // (the rest in their objects' colours)
       side: material.side,
       alphaTest: painted ? 0.5 : 0,
       visible: material.visible !== false,
     });
+    // The preview shares MeshView's uvBox attribute. Sample covered pixels
+    // inside that face even when the pixel centre falls across a UV seam.
+    if (painted) keepToFaces(surface, new THREE.Vector2(atlas.width, atlas.height));
+    return surface;
   };
   const list = Array.isArray(source) ? source.map(made) : made(source);
   return { key: [source, textures], list, all: Array.isArray(list) ? list : [list] };

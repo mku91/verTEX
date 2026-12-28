@@ -13,6 +13,8 @@ import { Hotkeys, comboOf, comboLabel } from './hotkeys.js';
 import { Project, projectFiles, modelOf, scaledModel } from './project.js';
 import { gltfOf } from './gltf.js';
 import { sceneOfGlb, ImportError } from './gltf-import.js';
+import { sceneOfObj } from './obj-import.js';
+import { objOf } from './obj.js';
 import { ColorPopup } from './color-popup.js';
 import { AtlasLink, EXTERNAL_EDITOR_KEY } from './atlas-link.js';
 import { UVEditor } from './uv-editor.js';
@@ -151,8 +153,11 @@ const ACTIONS = {
   'project-save-as': () => project.saveAs(),
   'project-close': () => project.close(), // the window wants to close
   'project-close-file': () => project.closeProject(), // back to the welcome screen
+  'export-glb': () => exportModel('glb'),
   'export-gltf': () => exportModel('gltf'),
-  'import-glb': () => importModel(),
+  'export-obj': () => exportModel('obj'),
+  'import-obj': () => importModel('obj'),
+  'import-glb': () => importModel('glb'),
   'render-sprites': () => renderMode.show(),
   new: () => project.newProject(), // the menu of a program not yet restarted
   undo: () => editor.undo(),
@@ -1633,10 +1638,10 @@ function setEdgesShown(on) {
   setEdgesShown(kept !== '0');
 }
 
-// File -> Import glTF (.glb): its objects and nodes added to the project,
+// File -> Import GLB or OBJ: its objects and nodes added to the project,
 // their pictures new atlases (see gltf-import.js, Editor.importModel()).
 let importing = false;
-async function importModel() {
+async function importModel(format) {
   const api = window.vertex?.import;
   if (!api) {
     await tell(t('app.import.restart'));
@@ -1647,7 +1652,7 @@ async function importModel() {
   try {
     let file;
     try {
-      file = await api.pick([{ name: t('app.import.glb'), extension: 'glb' }]);
+      file = await api.pick([{ name: t('app.import.' + format), extension: format }]);
     } catch (error) {
       await tell(t('app.import.failed'), String(error?.message ?? error));
       return;
@@ -1655,7 +1660,9 @@ async function importModel() {
     if (!file) return;
     let scene;
     try {
-      scene = sceneOfGlb(file.bytes);
+      scene = format === 'obj'
+        ? await sceneOfObj(file, (name) => api.beside(file.path, name))
+        : sceneOfGlb(file.bytes);
     } catch (error) {
       const known = error instanceof ImportError;
       await tell(t('app.import.failed'), known ? t(`app.import.error.${error.code}`, { detail: error.detail }) : String(error?.message ?? error));
@@ -1667,6 +1674,12 @@ async function importModel() {
     }
     // The pictures' pixels; one that can't be read is none.
     const pictures = await Promise.all(scene.images.map(async (image) => {
+      // Keep OBJ texture coordinates editable even without a material.
+      if (image.blank) {
+        const blank = new ImageData(256, 256);
+        blank.data.fill(255);
+        return blank;
+      }
       if (!image.bytes) return null;
       try {
         const bitmap = await createImageBitmap(new Blob([image.bytes], { type: image.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -1696,6 +1709,7 @@ async function importModel() {
     if (made.intoAtlas) notes.push(t('app.import.into-atlas', { count: made.intoAtlas }));
     if (made.tooBig) notes.push(t('app.import.too-big', { count: made.tooBig }));
     const done = [t('app.import.done', { count: made.objects })];
+    if (scene.animations?.length) done.push(t('app.import.clips', { count: scene.animations.length }));
     if (made.atlases) done.push(t('app.import.atlases', { count: made.atlases }));
     toast([...done, ...notes].join(' '));
   } finally {
@@ -1703,14 +1717,11 @@ async function importModel() {
   }
 }
 
-// File -> Export to glTF: one file with the atlas' picture in it, a .glb
-// or - if the user picks that - a .gltf (see gltf.js). (glTF only: it is
-// what Godot reads best.)
+// Each native submenu item has its own save filter.
 const EXPORTS = {
-  gltf: {
-    title: t('app.export.gltf.title'),
-    kinds: [{ name: t('app.export.gltf.glb'), extension: 'glb' }, { name: t('app.export.gltf.text'), extension: 'gltf' }],
-  },
+  glb: { title: t('app.export.gltf.title') + ' (.glb)', kinds: [{ name: t('app.export.gltf.glb'), extension: 'glb' }] },
+  gltf: { title: t('app.export.gltf.title') + ' (.gltf)', kinds: [{ name: t('app.export.gltf.text'), extension: 'gltf' }] },
+  obj: { title: t('app.export.obj.title'), kinds: [{ name: 'Wavefront OBJ', extension: 'obj' }] },
 };
 let exporting = false;
 async function exportModel(format) {
@@ -1746,7 +1757,10 @@ async function exportModel(format) {
     }
     const sized = options.scale === 1 ? model : scaledModel(model, options.scale);
     const triangles = (face) => mesh.triangulate(face);
-    const result = await api.write(target.path, gltfOf(sized, { name: target.name, triangles, pictures, binary: target.extension === 'glb' }));
+    const { bytes, beside } = format === 'obj'
+      ? objOf(sized, { name: target.name, meshes, pictures })
+      : { bytes: gltfOf(sized, { name: target.name, triangles, pictures, binary: target.extension === 'glb' }) };
+    const result = await api.write(target.path, bytes, beside);
     if (result.error) await tell(t('app.export.failed'), result.error);
   } finally {
     exporting = false;
